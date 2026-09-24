@@ -1,0 +1,13 @@
+/.vs
+/packages
+obj
+bin
+*.user
+*.nupkg
+nuget.exe
+/TestResults
+
+docs/*.html
+README.html
+/*.cmd
+/*.ps1

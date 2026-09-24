@@ -1,0 +1,64 @@
+﻿Public Function SendInvoiceTest()
+
+    ' .NET COM Interop
+    Dim cisInterop As New FiscalizationComInterop
+
+    ' Set logging
+    cisInterop.LogFileName = CurrentProject.Path + "\Fiscal.log"
+
+    ' Demo OIB & certificate
+    Dim oib As String
+    oib = Environ("FIS_OIB")
+    Dim certPwd
+    certPwd = Environ("CERT_PWD")
+    Dim certBase64
+    certBase64 = Environ("CERT_BASE64")
+
+    ' Get certificate from file or base64 encoded string
+    Dim cert
+    'Set cert = cisInterop.GetCertificateFile(CurrentProject.Path + "\<certificate file name>.pfx", "<password>")
+    Set cert = cisInterop.GetCertificateString(certBase64, certPwd)
+
+    ' Create invoice number
+    Dim invoiceNr As New BrojRacunaType
+    With invoiceNr
+        .BrOznRac = "1"
+        .OznPosPr = "1"
+        .OznNapUr = "1"
+    End With
+
+    ' Create taxes
+    Dim pdv25 As New PorezType
+    With pdv25
+        .Stopa = "25.00"
+        .Osnovica = "10.00"
+        .Iznos = "2.50"
+    End With
+    Dim taxes(1) As PorezType
+    Set taxes(0) = pdv25
+
+    ' Create Racun
+    Dim invoice As New RacunType
+    With invoice
+        .oib = oib
+        .USustPdv = True
+        .IznosUkupno = "123.45"
+        .DatVrijeme = cisInterop.DateFormatLong(DateTime.Now)
+        .OznSlijed = OznakaSlijednostiType.OznakaSlijednostiType_N
+        .NacinPlac = NacinPlacanjaType.NacinPlacanjaType_G
+        .OibOper = "98642375382"
+        .NakDost = False
+        .BrRac = invoiceNr
+        .Pdv = taxes
+    End With
+
+    ' invoice.ZastKod <- filled with generated ZKI code - optional
+    ' Call cisInterop.GenerateZki(invoice, (cert))
+
+    ' Send request
+    Dim result As RacunOdgovor
+    Set result = cisInterop.SendInvoice(invoice, (cert), 0, True)
+
+    MsgBox (result.Jir)
+
+End Function
